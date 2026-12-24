@@ -31,6 +31,18 @@ namespace Jellyfin.Server.Integration.Tests
 
         private static readonly Lock _lock = new();
 
+        private static volatile string? _currentTest;
+
+        /// <summary>
+        /// Gets or sets the display name of the running test. The server pipeline runs outside the test's execution
+        /// context, so <see cref="TestContext"/> is empty there. Tests do not run in parallel in this assembly.
+        /// </summary>
+        public static string? CurrentTest
+        {
+            get => _currentTest;
+            set => _currentTest = value;
+        }
+
         /// <summary>
         /// Adds the recording middleware as the first step of the request pipeline.
         /// </summary>
@@ -46,8 +58,8 @@ namespace Jellyfin.Server.Integration.Tests
         private static async Task Record(HttpContext context, Func<Task> next)
         {
             var root = Environment.GetEnvironmentVariable("VERDICT_ARTIFACTS");
-            var test = TestContext.Current.Test?.TestDisplayName;
-            if (string.IsNullOrEmpty(root) || string.IsNullOrEmpty(test))
+            var test = CurrentTest;
+            if (string.IsNullOrEmpty(root) || string.IsNullOrEmpty(test) || context.WebSockets.IsWebSocketRequest)
             {
                 await next().ConfigureAwait(false);
                 return;
@@ -97,7 +109,7 @@ namespace Jellyfin.Server.Integration.Tests
                 lock (_lock)
                 {
                     Directory.CreateDirectory(folder);
-                    File.AppendAllText(Path.Combine(folder, "evidence.jsonl"), line + "\n", Encoding.UTF8);
+                    File.AppendAllText(Path.Combine(folder, "evidence.jsonl"), line + "\n", new UTF8Encoding(false));
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
