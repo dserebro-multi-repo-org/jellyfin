@@ -106,7 +106,8 @@ namespace Jellyfin.Server.Integration.Tests
                 startupConfig);
             _disposableComponents.Add(appHost);
 
-            builder.ConfigureServices(services => appHost.Init(services))
+            builder.ConfigureServices(VerdictEvidence.Register)
+                .ConfigureServices(services => appHost.Init(services))
                 .ConfigureWebHostBuilder(appHost, startupConfig, appPaths, NullLogger.Instance)
                 .ConfigureAppConfiguration((context, builder) =>
                 {

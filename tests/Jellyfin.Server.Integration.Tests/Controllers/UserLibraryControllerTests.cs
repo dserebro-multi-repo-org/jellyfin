@@ -38,7 +38,9 @@ public sealed class UserLibraryControllerTests : IClassFixture<JellyfinApplicati
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.AddAuthHeader(_accessToken ??= await AuthHelper.CompleteStartupAsync(client));
 
-        _ = await AuthHelper.GetRootFolderDtoAsync(client);
+        var rootFolder = await AuthHelper.GetRootFolderDtoAsync(client);
+        Assert.NotNull(rootFolder);
+        Assert.NotEqual(Guid.Empty, rootFolder.Id);
     }
 
     [Theory]
